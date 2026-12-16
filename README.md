@@ -1,184 +1,166 @@
-# FemAI — Full-Stack ML-Powered PCOS Risk Awareness & Wellness Platform
+# FemAI
 
-FemAI is a clean, modern, responsive web application and educational machine learning prototype designed for **Polycystic Ovary Syndrome (PCOS)** risk awareness and evidence-informed lifestyle guidance.
+FemAI is a full-stack PCOS risk-awareness and wellness web application. It combines a React interface, a FastAPI prediction API, and an experimental Linear SVM pipeline to turn 10 user-reported health and lifestyle inputs into an educational result.
 
-> **Responsible Health Disclaimer:**  
-> FemAI is an educational and risk-awareness prototype. **It is NOT a medical device, diagnostic test, or clinical probability calculator.** It evaluates user-reported symptom patterns against historical research data to foster informed discussions with licensed healthcare professionals. Never use FemAI to replace professional clinical diagnosis, pelvic ultrasound, or laboratory hormonal assays.
+> **Medical disclaimer:** FemAI is not a medical device, diagnostic test, or clinical probability calculator. Its output is an experimental machine-learning classification and must not replace advice or evaluation from a licensed healthcare professional.
 
----
+## Key Features
 
-## 🌸 Visual & Design Philosophy
+- Guided assessment covering menstrual regularity, acne, hirsutism, family history, insulin resistance, lifestyle, stress, and fertility concerns
+- FastAPI health, model metadata, and prediction endpoints
+- Pydantic input validation and clear API error responses
+- Plain-language positive/negative classification with raw decision-score context
+- Wellness dashboard and educational PCOS resources
+- Responsive neuromorphic-style interface
+- Graceful frontend handling for an unavailable backend
 
-The application is styled with a **soft neuromorphic aesthetic**:
-- **Background:** `#FFF8F5` (Warm off-white)
-- **Primary Pink:** `#E9A8B8`
-- **Light Pink:** `#F8DDE4`
-- **Warm Cream:** `#FFF1E6`
-- **Text:** `#493941` (Deep graphite)
-- **Aesthetic Elements:** Rounded cards, dual soft drop-shadows, recessed inputs, pill-shaped buttons, accessible typography (*Plus Jakarta Sans*), and generous whitespace.
+## Architecture
 
----
-
-## 🏛 System Architecture & Technology Stack
-
+```text
+Browser
+  |
+  | HTTP requests (health, model info, assessment submission)
+  v
+React + Vite Frontend
+  |
+  | JSON via fetch / POST /predict
+  v
+FastAPI Backend
+  |
+  +-- Pydantic schemas: validate and normalize request data
+  |
+  +-- Model service: load the serialized pipeline
+  |
+  v
+Pandas DataFrame --> preprocessing pipeline --> Linear SVM --> classification
+                            |
+                            +-- Median imputation
+                            +-- Standard scaling
+                            +-- One-hot encoding
 ```
+
+### Request Flow
+
+1. The React assessment page collects 10 model inputs.
+2. `frontend/src/services/api.js` converts form field names to the backend schema and sends a JSON payload.
+3. FastAPI validates the payload with Pydantic.
+4. The model service constructs a Pandas DataFrame with the exact training feature order.
+5. The serialized scikit-learn pipeline preprocesses the values and runs Linear SVM inference.
+6. The API returns an experimental `Positive` or `Negative` classification, an uncalibrated raw decision score, and a disclaimer.
+
+## Tech Stack
+
+| Area | Technology | Purpose |
+|---|---|---|
+| Frontend | React 18 | Component-based user interface |
+| Routing | React Router DOM 6 | Page navigation |
+| Styling | Tailwind CSS 3, CSS | Responsive UI and neuromorphic design |
+| Icons | Lucide React | Accessible interface icons |
+| Build tool | Vite 5 | Fast development server and production builds |
+| Backend | Python 3.12, FastAPI | REST API and OpenAPI documentation |
+| API server | Uvicorn | ASGI development server |
+| Validation | Pydantic 2 | Request schemas and category validation |
+| Machine learning | scikit-learn 1.9 | LinearSVC and preprocessing pipeline |
+| Data/serialization | Pandas, NumPy, Joblib | DataFrame construction and model loading |
+| Testing tools | pytest, HTTPX | Backend test dependencies |
+
+## Project Structure
+
+```text
 FemAI/
 ├── backend/
-│   ├── main.py                     # FastAPI entry point & CORS configuration
-│   ├── requirements.txt            # Python dependencies (scikit-learn==1.6.1)
+│   ├── main.py                    # FastAPI app and API routes
+│   ├── requirements.txt           # Backend Python dependencies
 │   ├── models/
-│   │   └── femai_svm_model.pkl     # Preserved trained Linear SVM pipeline
+│   │   └── femai_svm_model.pkl    # Serialized trained pipeline
 │   ├── schemas/
-│   │   ├── __init__.py
-│   │   └── prediction.py           # Pydantic V2 validation schemas
-│   ├── services/
-│   │   ├── __init__.py
-│   │   └── model_service.py        # Model loading & inference service
-│   └── tests/
-│       ├── __init__.py
-│       └── test_api.py             # Pytest test suite (8 test cases)
+│   │   └── prediction.py          # Pydantic request/response models
+│   └── services/
+│       └── model_service.py       # Model discovery, loading, and inference
 ├── frontend/
 │   ├── src/
-│   │   ├── components/
-│   │   │   ├── Navbar.jsx          # Dynamic nav with live backend status indicator
-│   │   │   ├── Footer.jsx          # Educational links and medical disclaimer
-│   │   │   └── DisclaimerBanner.jsx# Reusable health notice component
-│   │   ├── pages/
-│   │   │   ├── HomePage.jsx        # Hero, awareness intro, workflow, overview
-│   │   │   ├── AssessmentPage.jsx  # 10-feature questionnaire with validation
-│   │   │   ├── ResultsPage.jsx     # Plain-language classification breakdown
-│   │   │   ├── WellnessDashboard.jsx# Habit checklist & non-cure wellness pillars
-│   │   │   └── AboutPage.jsx       # Transparent ML architecture & metrics
-│   │   ├── services/
-│   │   │   └── api.js              # Dedicated API client with graceful error handling
-│   │   ├── App.jsx                 # React Router (JavaScript)
-│   │   ├── App.css
-│   │   ├── index.css               # Neuromorphic design system & Tailwind directives
-│   │   └── main.jsx
-│   ├── .env.example
-│   ├── .env
-│   ├── vite.config.js
-│   ├── tailwind.config.js
-│   └── package.json
-├── femai.ipynb                     # Original research & training notebook
-├── femai_svm_model.pkl             # Original root model artifact (preserved)
-├── .gitignore
+│   │   ├── components/            # Navigation, footer, disclaimer UI
+│   │   ├── pages/                 # Home, assessment, results, wellness, about
+│   │   ├── services/api.js        # Backend API client
+│   │   ├── App.jsx                # Routes
+│   │   └── main.jsx               # React entry point
+│   ├── package.json
+│   └── vite.config.js
+├── femai.ipynb                    # Model research and training notebook
+├── femai_svm_model.pkl            # Root model copy
 └── README.md
 ```
 
-### Technology Highlights
-- **Frontend:** React 18, Vite 5, JavaScript (no TypeScript), Tailwind CSS, Lucide React, React Router 6.
-- **Backend:** Python 3.12, FastAPI, Pydantic V2, Uvicorn, Scikit-learn 1.6.1, Pandas, Joblib.
-- **Testing:** Pytest & FastAPI TestClient.
+## Model and Data Pipeline
 
----
+The saved pipeline uses:
 
-## 🔬 Machine Learning Pipeline & Verified Metrics
+- **Classifier:** `LinearSVC`
+- **Numerical preprocessing:** median imputation and standard scaling
+- **Categorical preprocessing:** one-hot encoding
+- **Features:** 10 fields covering age, BMI category, menstrual regularity, hirsutism, acne severity, family history, insulin resistance, lifestyle score, stress level, and fertility concerns
 
-### 1. Dataset Origin
-- **Source:** Kaggle Polycystic Ovary Syndrome dataset (124,958 records).
-- **Target:** `Diagnosis` (87.9% No, 12.1% Yes — heavily imbalanced).
-- **Data Integrity:** `Undiagnosed PCOS Likelihood` and `Diagnosis` were strictly excluded from model features to prevent target leakage.
+The backend also exposes model metadata and reported evaluation metrics through `GET /model-info`.
 
-### 2. The 10 Model Features & Exact Category Values
-| # | Feature Name | Type | Valid Values / Ranges | Preprocessing |
-|---|--------------|------|-----------------------|---------------|
-| 1 | `Age` | Numerical | 15.0 – 50.0 (Median: 32.0) | `SimpleImputer(median)` + `StandardScaler` |
-| 2 | `BMI` | Categorical | `Normal`, `Overweight`, `Obese`, `Underweight` | `OneHotEncoder(handle_unknown='ignore')` |
-| 3 | `Menstrual Regularity` | Categorical | `Regular`, `Irregular` | `OneHotEncoder` |
-| 4 | `Hirsutism` | Categorical | `Yes`, `No` | `OneHotEncoder` |
-| 5 | `Acne Severity` | Categorical | `Mild`, `Moderate`, `Severe`, `Not recorded` | `SimpleImputer("Not recorded")` + `OneHotEncoder` |
-| 6 | `Family History of PCOS`| Categorical | `Yes`, `No` | `OneHotEncoder` |
-| 7 | `Insulin Resistance` | Categorical | `Yes`, `No` | `OneHotEncoder` |
-| 8 | `Lifestyle Score` | Numerical | 1.0 – 10.0 (Median: 6.0) | `SimpleImputer(median)` + `StandardScaler` |
-| 9 | `Stress Levels` | Categorical | `Low`, `Medium`, `High` | `OneHotEncoder` |
-| 10| `Fertility Concerns` | Categorical | `Yes`, `No` | `OneHotEncoder` |
+### Important Model Limitation
 
-### 3. Model Algorithm
-- **Classifier:** `LinearSVC(class_weight='balanced', max_iter=3000, random_state=42)`
-- **Sample Prediction Verified:**
-  - Sample Input: 25yo, Overweight, Irregular cycles, Hirsutism, Moderate acne, No family history, No insulin resistance, Lifestyle Score 5, High stress, Fertility concerns.
-  - Prediction: **Positive** (SVM decision score: `+0.2662`).
+The Linear SVM decision score is an uncalibrated geometric value, not a probability or clinical risk percentage. The frontend therefore does not present it as a probability. Reported metrics must be interpreted alongside the dataset's class imbalance and the experimental nature of this project.
 
-### 4. Verified Evaluation Metrics (24,992-Record Test Split)
-- **Accuracy:** `58.1%`
-- **Positive-Class Precision:** `14.1%`
-- **Positive-Class Recall:** `48.3%`
-- **Positive-Class F1-Score:** `0.218`
+## Prerequisites
 
-> **Key Model Limitation:**  
-> In a dataset where 88% of patients are negative, a precision of 14.1% means that **approximately 6 out of 7 positive classifications by the linear model are false positives**. The SVM raw decision score is an uncalibrated geometric distance, **not a probability**, and is never represented as such to the user.
+- Windows 10 or 11
+- Python 3.12
+- Node.js 18 or later
+- npm
 
----
+## Setup and Run
 
-## 🚀 Setup & Run Instructions (Windows)
+### 1. Start the backend
 
-### Prerequisites
-1. **Python 3.12** (Scikit-learn 1.6.1 requires Python ≤ 3.12).
-2. **Node.js** (v18 or higher) & **npm**.
+From the project root:
 
----
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r backend\requirements.txt
+python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8001
+```
 
-### Step 1: Set Up and Start the Backend
+Backend URLs:
 
-1. Open PowerShell or Command Prompt in the project root:
-   ```powershell
-   cd C:\Users\Shaily\OneDrive\Desktop\FemAI
-   ```
+- API root: http://127.0.0.1:8001
+- Swagger UI: http://127.0.0.1:8001/docs
+- Health: http://127.0.0.1:8001/health
+- Model info: http://127.0.0.1:8001/model-info
 
-2. Create and activate a Python 3.12 virtual environment (if not already created):
-   ```powershell
-   py -3.12 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
+### 2. Configure the frontend
 
-3. Install backend dependencies:
-   ```powershell
-   pip install -r backend\requirements.txt
-   ```
+Create `frontend/.env` if it does not exist:
 
-4. Run the automated backend test suite:
-   ```powershell
-   python -m pytest backend\tests\test_api.py -v
-   ```
-   *(Expected output: 8 passed)*
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8001
+```
 
-5. Start the FastAPI development server:
-   ```powershell
-   python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
-   ```
-   - API Root: [http://127.0.0.1:8000](http://127.0.0.1:8000)
-   - Interactive Swagger Docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-   - Health Endpoint: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+The API service falls back to `http://127.0.0.1:8001`, so this file is optional for local development.
 
----
+### 3. Start the frontend
 
-### Step 2: Set Up and Start the Frontend
+Open a second terminal:
 
-1. Open a second terminal window and navigate to `frontend`:
-   ```powershell
-   cd C:\Users\Shaily\OneDrive\Desktop\FemAI\frontend
-   ```
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-2. Install npm dependencies (if not already installed):
-   ```powershell
-   npm install
-   ```
+Open http://localhost:5173.
 
-3. Start the Vite React development server:
-   ```powershell
-   npm run dev
-   ```
-
-4. Open your browser at:
-   👉 **`http://localhost:5173`**
-
----
-
-## 📡 API Endpoints Reference
+## API Reference
 
 ### `GET /health`
-Returns system status and model readiness.
+
+Returns API status and whether the model artifact was loaded.
+
 ```json
 {
   "status": "healthy",
@@ -189,11 +171,13 @@ Returns system status and model readiness.
 ```
 
 ### `GET /model-info`
-Provides model metadata, input feature requirements, and disclaimers without exposing internal sensitive paths.
+
+Returns model name, feature names, categorical options, numerical ranges, available metrics, and the project disclaimer.
 
 ### `POST /predict`
-Evaluates the 10 symptom features.
-- **Request Body:**
+
+Example request:
+
 ```json
 {
   "Age": 25,
@@ -208,7 +192,9 @@ Evaluates the 10 symptom features.
   "Fertility Concerns": "Yes"
 }
 ```
-- **Response Body:**
+
+Example response:
+
 ```json
 {
   "prediction": "Positive",
@@ -217,12 +203,22 @@ Evaluates the 10 symptom features.
   "disclaimer": "This experimental output is not a medical diagnosis. FemAI does not provide medical probabilities or replace clinical evaluation by a physician."
 }
 ```
-- **Error Handling:** Returns `422 Unprocessable Entity` for invalid inputs (e.g. invalid category names, out-of-range ages, missing fields) with clear validation messages.
 
----
+Invalid fields return `422`, unavailable model artifacts return `503`, and inference failures return `500`.
 
-## 🛡️ Privacy & Responsible AI Safeguards
-- **Client-Side Privacy:** Assessment responses are evaluated transiently and are never persisted to a database or shared with third parties.
-- **Sanitized Logging:** The backend logs technical execution and prediction labels without logging individual user health questionnaire answers.
-- **Honest Communication:** No misleading percentages or risk probabilities are displayed to the user.
-- **Graceful Failure:** If the backend is unreachable, the frontend displays clear diagnostic guidance rather than fabricating a fake prediction.
+## Privacy
+
+- Assessment answers are sent only to the configured local/API backend for inference.
+- No questionnaire database or permanent user answer store is implemented.
+- Backend inference logging records labels and technical scores, not individual questionnaire answers.
+- The frontend does not invent a prediction when the backend is offline.
+
+## Production Build
+
+```powershell
+cd frontend
+npm run build
+npm run preview
+```
+
+The Vite build is written to `frontend/dist/`. Set `VITE_API_BASE_URL` to the deployed FastAPI origin before building.
